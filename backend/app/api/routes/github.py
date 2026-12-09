@@ -1,6 +1,7 @@
 
 import uuid
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
@@ -21,7 +22,7 @@ from app.services.github_account_service import (
 )
 from app.services.github_oauth_service import (
     create_github_oauth_state,
-    get_github_oauth_state_user_id,
+    consume_github_oauth_state,
     build_github_authorization_url,
     exchange_github_code,
     get_github_user,
@@ -37,13 +38,15 @@ router = APIRouter()
 )
 def connect_github(
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    state = create_github_oauth_state(str(current_user.id))
-
-    authorization_url = build_github_authorization_url(state)
+    state = create_github_oauth_state(
+        str(current_user.id),
+        db,
+    )
 
     return GitHubConnectResponse(
-        authorization_url=authorization_url
+        authorization_url=build_github_authorization_url(state)
     )
 
 
@@ -55,9 +58,9 @@ async def github_callback(
     db: Session = Depends(get_db),
 ):
     if error:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="GitHub authorization was denied.",
+        return RedirectResponse(
+            url=f"{settings.FRONTEND_URL}/settings/integrations?github=denied",
+            status_code=status.HTTP_303_SEE_OTHER,
         )
 
     if not code or not state:
@@ -66,12 +69,12 @@ async def github_callback(
             detail="Missing GitHub authorization code or state.",
         )
 
-    user_id = get_github_oauth_state_user_id(state)
+    user_id = consume_github_oauth_state(state, db)
 
     if not user_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired GitHub OAuth state.",
+            detail="Invalid, expired, or already-used GitHub OAuth state.",
         )
 
     try:
@@ -96,21 +99,26 @@ async def github_callback(
         )
 
     try:
-        access_token = await exchange_github_code(code)
-        github_user = await get_github_user(access_token)
+        token_data = await exchange_github_code(code)
+
+        github_user = await get_github_user(
+            token_data["access_token"]
+        )
 
         save_github_account(
             db=db,
             user_id=current_user.id,
+            github_user_id=github_user["id"],
             github_username=github_user["login"],
-            access_token=access_token,
+            token_data=token_data,
         )
 
-    except (RuntimeError, ValueError):
+    except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+        db.rollback()
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Unable to complete GitHub account connection.",
-        )
+            detail="Unable to complete GitHub account connection. Please try again.",
+        ) from exc
 
     return RedirectResponse(
         url=f"{settings.FRONTEND_URL}/settings/integrations?github=connected",
@@ -134,15 +142,16 @@ def github_connection_status(
     return GitHubConnectionStatus(
         connected=True,
         github_username=account.github_username,
+        github_user_id=account.github_user_id,
     )
 
 
-@router.delete(
-    "/disconnect",
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-def disconnect_github(
+@router.delete("/disconnect")
+async def disconnect_github(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    disconnect_github_account(db, current_user.id)
+    return await disconnect_github_account(
+        db,
+        current_user.id,
+    )

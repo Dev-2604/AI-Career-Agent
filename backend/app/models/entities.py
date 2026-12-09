@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
     Float,
@@ -117,21 +118,91 @@ class Resume(Base):
     )
 
 
+
 class GitHubAccount(Base):
     __tablename__ = "github_accounts"
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
+
     user_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"),
-        unique=True, nullable=False
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
     )
-    github_username: Mapped[str] = mapped_column(String(255), nullable=False)
-    access_token_encrypted: Mapped[str | None] = mapped_column(Text)
+
+    github_user_id: Mapped[int | None] = mapped_column(
+    BigInteger,
+    nullable=True,
+)
+
+    github_username: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+
+    access_token_encrypted: Mapped[str | None] = mapped_column(
+        Text,
+    )
+
+    refresh_token_encrypted: Mapped[str | None] = mapped_column(
+        Text,
+    )
+
+    access_token_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+    )
+
+    refresh_token_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+    )
+
     connected_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=utc_now
+        DateTime(timezone=True),
+        default=utc_now,
     )
+
+
+
+class GitHubOAuthState(Base):
+    __tablename__ = "github_oauth_states"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    nonce_hash: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=False,
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
+    consumed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+    )
+
 
 
 class GitHubRepository(Base):

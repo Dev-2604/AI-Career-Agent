@@ -10,7 +10,9 @@ from app.api.routes.job_preferences import router as job_preferences_router
 from app.api.routes.resumes import router as resumes_router
 from app.api.routes.github import router as github_router
 
-
+from app.api.routes.github_repositories import (
+    router as github_repositories_router,
+)
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -73,4 +75,10 @@ app.include_router(
     github_router,
     prefix=f"{settings.API_V1_PREFIX}/github",
     tags=["GitHub Integration"],
+)
+
+app.include_router(
+    github_repositories_router,
+    prefix=f"{settings.API_V1_PREFIX}/github",
+    tags=["GitHub Repositories"],
 )
