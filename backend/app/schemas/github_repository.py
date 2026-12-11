@@ -21,7 +21,10 @@ class GitHubRepositoryListResponse(BaseModel):
     repositories: list[GitHubRepositoryItem]
 
 
+
 class GitHubRepositorySyncResponse(BaseModel):
     total_repositories: int
     analyzed_repositories: int
+    failed_repositories: int = 0
+    warnings: list[str] = Field(default_factory=list)
     message: str

@@ -111,16 +111,22 @@ async def get_valid_github_access_token(
     now = datetime.now(timezone.utc)
     expiry = account.access_token_expires_at
 
+# SQLite may return naive datetimes even when timezone=True.
+    if expiry is not None and expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+
     if expiry is not None and expiry > now + timedelta(minutes=5):
         return decrypt_github_token(account.access_token_encrypted)
 
     refresh_expiry = account.refresh_token_expires_at
 
+    if refresh_expiry is not None and refresh_expiry.tzinfo is None:
+        refresh_expiry = refresh_expiry.replace(tzinfo=timezone.utc)
+
     if refresh_expiry is not None and refresh_expiry <= now:
         raise GitHubReauthorizationRequired(
-            "GitHub refresh token has expired. Reconnect your account."
-        )
-
+        "GitHub refresh token has expired. Reconnect your account."
+    )
     refresh_token = decrypt_github_token(
         account.refresh_token_encrypted
     )
