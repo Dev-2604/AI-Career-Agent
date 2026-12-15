@@ -9,7 +9,7 @@ from app.api.routes.profile import router as profile_router
 from app.api.routes.job_preferences import router as job_preferences_router
 from app.api.routes.resumes import router as resumes_router
 from app.api.routes.github import router as github_router
-
+from app.api.routes import candidate_intelligence
 from app.api.routes.github_repositories import (
     router as github_repositories_router,
 )
@@ -81,4 +81,10 @@ app.include_router(
     github_repositories_router,
     prefix=f"{settings.API_V1_PREFIX}/github",
     tags=["GitHub Repositories"],
+)
+
+app.include_router(
+    candidate_intelligence.router,
+    prefix="/api/v1/candidate-intelligence",
+    tags=["Candidate Intelligence"],
 )

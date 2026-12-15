@@ -128,6 +128,32 @@ Pydantic input/output models for authentication, profiles, job preferences, resu
 
 Business logic currently includes authentication, profiles, job preferences, resume parsing/storage/lifecycle, GitHub OAuth, GitHub account/token lifecycle, token encryption, and repository analysis/synchronization.
 
+### Candidate Intelligence
+
+Candidate Intelligence is implemented as a deterministic aggregation service.
+
+| Component | File | Responsibility |
+|---|---|---|
+| API route | `backend/app/api/routes/candidate_intelligence.py` | Authenticated snapshot endpoint |
+| Pydantic schemas | `backend/app/schemas/candidate_intelligence.py` | Snapshot response contracts |
+| Service | `backend/app/services/candidate_intelligence_service.py` | Collect and combine user-owned candidate data |
+| Tests | `backend/tests/test_candidate_intelligence.py` | Authentication, response structure, empty data, and tenant isolation |
+
+Endpoint:
+
+`GET /api/v1/candidate-intelligence/`
+
+The service combines:
+- Candidate profile.
+- Active job preferences.
+- Default resume metadata and parsed-content indicators.
+- GitHub account status and analyzed repository evidence.
+- Completeness indicators and snapshot generation timestamp.
+
+The route obtains the user from the shared authentication dependency. Database queries are scoped through the authenticated user ID or the user's GitHub account ownership relationship.
+
+No database migration is required for this aggregation feature. It does not currently perform LLM-based interpretation or structured resume extraction.
+
 ## 5. Database design
 
 The current model defines the following tables:
@@ -195,6 +221,7 @@ All API routes use the configured prefix, currently `/api/v1`.
 | DELETE | `/api/v1/github/disconnect` | Yes | Disconnect GitHub account |
 | POST | `/api/v1/github/repositories/sync` | Yes | Synchronize and analyse repositories |
 | GET | `/api/v1/github/repositories` | Yes | List the user's analysed repositories |
+| GET | `/api/v1/candidate-intelligence/` | Yes | Retrieve the authenticated candidate's consolidated intelligence snapshot |
 
 The FastAPI OpenAPI document is generated from route declarations. Keep this table synchronized when endpoints are added, removed, or changed.
 

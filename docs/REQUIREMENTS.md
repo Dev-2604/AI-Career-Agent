@@ -80,6 +80,19 @@ Status legend: **Implemented** = present in the current backend; **Partial** = f
 | FR-GH-09 | Repository evidence is combined with resume/profile data into a candidate evidence profile. | Planned |
 | FR-GH-10 | Repository evidence must not be represented as verified employment, authorship, or proficiency without supporting evidence. | Required business rule |
 
+### 3.5.1 Candidate Intelligence
+
+| ID | Requirement | Status |
+|---|---|---|
+| FR-CI-01 | An authenticated candidate can retrieve a consolidated intelligence snapshot. | Implemented |
+| FR-CI-02 | The snapshot combines profile data and active job preferences. | Implemented |
+| FR-CI-03 | The snapshot includes the selected resume's metadata and parsing indicators. | Implemented |
+| FR-CI-04 | The snapshot includes connected GitHub repository analysis and technology evidence. | Implemented |
+| FR-CI-05 | The snapshot reports candidate data completeness. | Implemented |
+| FR-CI-06 | Candidate intelligence data must remain isolated by authenticated user. | Implemented and tested |
+| FR-CI-07 | Resume facts and repository evidence are converted into a validated, provenance-aware candidate evidence model for downstream matching. | Planned |
+| FR-CI-08 | AI-based interpretation of candidate evidence is supported without inventing candidate facts. | Planned |
+
 ### 3.6 Job discovery
 
 | ID | Requirement | Status |

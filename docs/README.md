@@ -31,7 +31,7 @@ The current implementation is a backend-first foundation. Authentication, candid
 | Resume management | Implemented, foundation | PDF/DOCX upload, text extraction, list, set default, delete |
 | GitHub OAuth | Implemented | One-time state validation, token storage, refresh lifecycle, disconnect |
 | GitHub repository analysis | Implemented, rule-based | Language, README, and dependency-manifest evidence |
-| Candidate intelligence agent | Not implemented | `backend/app/agents/` is currently empty |
+| Candidate Intelligence | Implemented | Authenticated snapshot combining candidate profile, active preferences, default resume metadata, and GitHub repository evidence |
 | Job source ingestion | Not implemented | No source connectors or scheduled discovery pipeline yet |
 | Job matching / ranking | Not implemented | Database entities exist; matching service/agent is future work |
 | Tailored resume / cover letter generation | Not implemented | Document table exists; generation pipeline and APIs are future work |
@@ -67,6 +67,16 @@ The pinned root `requirements.txt` is the current development environment's pack
 - Read and update the candidate profile.
 - Create, list, update, and delete job preferences.
 - A job preference can describe a target role, country, city, remote type, employment type, experience level, salary range, and currency.
+
+### Candidate Intelligence
+
+- Retrieve a consolidated candidate intelligence snapshot through `GET /api/v1/candidate-intelligence/`.
+- Combine candidate profile information, active job preferences, selected resume metadata, and analyzed GitHub repository evidence.
+- Include completeness indicators for the candidate's available information.
+- Scope all candidate data to the authenticated user.
+- Preserve the distinction between repository technology signals and verified personal proficiency.
+
+This is a deterministic backend aggregation service, not an LLM-powered agent. Resume structured extraction and AI-based candidate interpretation remain future work.
 
 ### Resumes
 
@@ -115,7 +125,7 @@ Run the test suite from the repository root:
 pytest -q
 ```
 
-The latest full local test run reported **116 passed, 4 warnings** on 11 December 2026. This is a record of the reported local run, not a claim that every future change has been tested.
+The latest reported full local test run on 15 December 2026: **120 passed, 4 warnings**. This is a record of the reported local run, not a claim that every future change has been tested.
 
 ## 8. Current development principles
 
